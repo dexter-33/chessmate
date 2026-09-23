@@ -1,0 +1,39 @@
+[Event "Play vs Bot"]
+[Site "Chess.com"]
+[Date "2026.09.14"]
+[Round "-"]
+[White "dexter_033"]
+[Black "Maria-BOT"]
+[Result "1-0"]
+[CurrentPosition "8/3N1K1k/8/7Q/8/8/7p/8 b - - 25 66"]
+[Timezone "UTC"]
+[ECO "C50"]
+[ECOUrl "https://www.chess.com/openings/Giuoco-Piano-Game-4.Nc3"]
+[UTCDate "2026.09.14"]
+[UTCTime "10:13:31"]
+[WhiteElo "800"]
+[BlackElo "1000"]
+[TimeControl "?"]
+[Termination "dexter_033 won by checkmate"]
+[StartTime "10:13:31"]
+[EndDate "2026.09.14"]
+[EndTime "10:27:46"]
+[Link "https://www.chess.com/analysis/game/computer/2135063830/analysis?move=17"]
+[WhiteUrl "https://images.chesscomfiles.com/uploads/v1/user/591136016.d95ec3d1.50x50o.cc6cc66061c7.jpg"]
+[WhiteCountry "69"]
+[WhiteTitle ""]
+[BlackUrl "https://images.chesscomfiles.com/uploads/v1/user/66746078.143c0904.50x50o.7497bff165ed.png"]
+[BlackCountry "95"]
+[BlackTitle ""]
+
+1. e4 e5 2. Nc3 Nc6 3. Bc4 Bc5 4. Nf3 Bxf2+ 5. Kxf2 Nge7 6. d4 b5 7. Bxb5 exd4
+8. Nxd4 Nxd4 9. Qxd4 h5 10. Rd1 Ng6 11. Nd5 a6 12. Be2 Kf8 13. Kg1 Rh7 14. Bf3
+c5 15. Qxc5+ d6 16. Qd4 Bg4 17. h3 Bxf3 18. gxf3 Ne5 19. Qd2 Qc8 20. Qb4 Rh6 21.
+Qxd6+ Rxd6 22. Ne3 Rxd1+ 23. Nxd1 Nxf3+ 24. Kf2 Qc7 25. Kxf3 Qxc2 26. Bf4 Ra7
+27. Rc1 Qd3+ 28. Ne3 Re7 29. Bd6 Qxd6 30. Rd1 Qg6 31. Rd4 Re5 32. Ke2 Qxe4 33.
+Rxe4 Rxe4 34. Kd3 Re5 35. Kd4 Re7 36. Nd5 Rd7 37. b3 g6 38. Kc5 Rb7 39. Nb4 Rb5+
+40. Kc4 g5 41. Nxa6 Rb7 42. a3 Kg7 43. b4 f6 44. a4 Rxb4+ 45. Kxb4 Kh6 46. Nc5
+f5 47. a5 Kg6 48. a6 g4 49. hxg4 fxg4 50. a7 h4 51. a8=Q h3 52. Qg8+ Kf6 53.
+Qxg4 h2 54. Qf3+ Ke7 55. Qe4+ Kd8 56. Kb5 Kc8 57. Qc6+ Kd8 58. Kb6 Ke7 59. Qd5
+Kf8 60. Nd7+ Kg7 61. Kc6 Kh6 62. Kd6 Kg6 63. Ke6 Kh7 64. Kf6 Kh8 65. Kf7 Kh7 66.
+Qh5# 1-0

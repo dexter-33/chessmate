@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessMate — AI Chess Reviewer</title>
+
+    <link
+        rel="stylesheet"
+        href="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.css"
+    >
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- =====================================================
+         LAYOUT OVERRIDES FOR MOVES / KEY MOMENTS TABS
+    ====================================================== -->
+    <style>
+        /* Give the board all the space previously used by
+           the bottom Key Moments section */
+        .board-section {
+            grid-template-rows:
+                minmax(0, 1fr)
+                36px
+                16px;
+        }
+
+        /* -------------------------------------------------
+           LEFT PANEL TABS
+        ------------------------------------------------- */
+
+        .analysis-tabs {
+            flex: 0 0 auto;
+
+            height: 42px;
+
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+
+            border-bottom:
+                1px solid var(--border);
+
+            background:
+                var(--surface);
+        }
+
+        .analysis-tab {
+            position: relative;
+
+            border: 0;
+
+            background: transparent;
+
+            color:
+                var(--text-dim);
+
+            font-size: 11px;
+            font-weight: 800;
+
+            cursor: pointer;
+
+            transition:
+                color .18s ease,
+                background .18s ease;
+        }
+
+        .analysis-tab:hover {
+            color:
+                var(--text);
+
+            background:
+                rgba(255, 255, 255, .025);
+        }
+
+        .analysis-tab.active {
+            color:
+                var(--text);
+        }
+
+        .analysis-tab.active::after {
+            content: "";
+
+            position: absolute;
+
+            left: 12px;
+            right: 12px;
+            bottom: 0;
+
+            height: 2px;
+
+            border-radius: 999px;
+
+            background:
+                var(--green);
+        }
+
+        .analysis-tab-count {
+            margin-left: 5px;
+
+            color:
+                var(--text-dim);
+
+            font:
+                9px
+                "JetBrains Mono",
+                monospace;
+        }
+
+        .analysis-tab.active .analysis-tab-count {
+            color:
+                var(--green);
+        }
+
+
+        /* -------------------------------------------------
+           TAB CONTENT
+        ------------------------------------------------- */
+
+        .analysis-tab-content {
+            min-width: 0;
+            min-height: 0;
+
+            flex: 1 1 0;
+
+            display: none;
+
+            overflow: hidden;
+        }
+
+        .analysis-tab-content.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+
+        /* -------------------------------------------------
+           MOVES TAB
+        ------------------------------------------------- */
+
+        #movesTab {
+            min-height: 0;
+        }
+
+        #movesTab .move-list {
+            flex: 1 1 0;
+
+            min-height: 0;
+
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+
+        /* -------------------------------------------------
+           KEY MOMENTS TAB
+        ------------------------------------------------- */
+
+        #keyMomentsTab {
+            min-height: 0;
+
+            padding: 8px;
+        }
+
+        #keyMoments {
+            min-width: 0;
+            min-height: 0;
+
+            flex: 1 1 0;
+
+            display: flex;
+            flex-direction: column;
+
+            gap: 8px;
+
+            overflow-x: hidden;
+            overflow-y: auto;
+
+            padding: 0 2px 4px;
+
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        #keyMoments::-webkit-scrollbar {
+            display: none;
+        }
+
+
+        /* Key moment cards are now vertical */
+        #keyMoments .key-card {
+            width: 100%;
+            min-width: 0;
+
+            height: auto;
+            min-height: 78px;
+
+            flex: 0 0 auto;
+
+            padding: 10px 11px;
+        }
+
+
+        /* Empty state */
+        #keyMoments .empty-state {
+            padding: 18px 10px;
+
+            text-align: center;
+
+            color:
+                var(--text-dim);
+
+            font-size: 10px;
+        }
+
+
+        /* -------------------------------------------------
+           KEY MOMENT CARD DETAILS
+        ------------------------------------------------- */
+
+        #keyMoments .key-card-top {
+            display: flex;
+
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        #keyMoments .key-card-move {
+            margin-top: 6px;
+
+            font-size: 12px;
+        }
+
+        #keyMoments .key-card-classification {
+            margin-top: 4px;
+
+            font-size: 10px;
+        }
+
+
+        /* -------------------------------------------------
+           KEY MOMENTS TAB COUNT
+        ------------------------------------------------- */
+
+        #keyMomentCount {
+            font:
+                9px
+                "JetBrains Mono",
+                monospace;
+        }
+
+
+        /* -------------------------------------------------
+           RESPONSIVE
+        ------------------------------------------------- */
+
+        @media (max-width: 900px) {
+            .board-section {
+                grid-template-rows:
+                    minmax(0, 1fr)
+                    36px
+                    16px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <!-- =====================================================
+         HEADER
+    ====================================================== -->
+
+    <header class="topbar">
+
+        <div class="brand">
+
+            <div class="brand-icon">
+                ♞
+            </div>
+
+            <div>
+                <div class="brand-name">
+                    ChessMate
+                </div>
+
+                <div class="brand-subtitle">
+                    AI Chess Reviewer
+                </div>
+            </div>
+
+        </div>
+
+
+        <label class="upload-button">
+
+            <span>🔎</span>
+
+            Analyze PGN
+
+            <input
+                type="file"
+                id="pgnInput"
+                accept=".pgn"
+                hidden
+            >
+
+        </label>
+
+    </header>
+
+
+    <!-- =====================================================
+         MAIN LAYOUT
+    ====================================================== -->
+
+    <main class="main-layout">
+
+
+        <!-- =================================================
+             LEFT PANEL
+        ================================================== -->
+
+        <aside class="left-panel panel">
+
+
+            <!-- GAME HEADER -->
+
+            <div class="panel-header">
+
+                <div class="panel-title">
+                    Game
+                </div>
+
+                <div
+                    class="panel-subtitle"
+                    id="gameTitle"
+                >
+                    No game loaded
+                </div>
+
+            </div>
+
+
+            <!-- PLAYERS -->
+
+            <div class="players">
+
+                <div class="player">
+
+                    <div class="player-avatar">
+                        ♟
+                    </div>
+
+                    <div>
+
+                        <div
+                            class="player-name"
+                            id="blackPlayer"
+                        >
+                            Black
+                        </div>
+
+                        <div class="player-color">
+                            Black
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <div class="player">
+
+                    <div class="player-avatar">
+                        ♙
+                    </div>
+
+                    <div>
+
+                        <div
+                            class="player-name"
+                            id="whitePlayer"
+                        >
+                            White
+                        </div>
+
+                        <div class="player-color">
+                            White
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =================================================
+                 MOVES / KEY MOMENTS TABS
+            ================================================== -->
+
+            <div class="moves-container">
+
+
+                <!-- TAB BUTTONS -->
+
+                <div class="analysis-tabs">
+
+                    <button
+                        type="button"
+                        class="analysis-tab active"
+                        data-tab="moves"
+                    >
+                        Moves
+
+                        <span
+                            class="analysis-tab-count"
+                            id="moveCount"
+                        >
+                            0
+                        </span>
+                    </button>
+
+
+                    <button
+                        type="button"
+                        class="analysis-tab"
+                        data-tab="key-moments"
+                    >
+                        Key Moments
+
+                        <span
+                            class="analysis-tab-count"
+                            id="keyMomentCount"
+                        >
+                            0
+                        </span>
+                    </button>
+
+                </div>
+
+
+                <!-- =================================================
+                     MOVES TAB
+                ================================================== -->
+
+                <div
+                    class="analysis-tab-content active"
+                    id="movesTab"
+                >
+
+                    <div class="moves-header">
+
+                        <span>
+                            Game Moves
+                        </span>
+
+                    </div>
+
+
+                    <div
+                        class="move-list"
+                        id="moveList"
+                    >
+
+                        <div class="empty-state">
+                            Upload a PGN to begin.
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- =================================================
+                     KEY MOMENTS TAB
+                ================================================== -->
+
+                <div
+                    class="analysis-tab-content"
+                    id="keyMomentsTab"
+                >
+
+                    <div
+                        class="key-moments"
+                        id="keyMoments"
+                    >
+
+                        <div class="empty-state">
+                            Key moments will appear here.
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- =================================================
+                 LEGEND
+            ================================================== -->
+
+            <div class="move-legend">
+
+                <span>
+                    <b class="legend-symbol best">★</b>
+                    Best
+                </span>
+
+                <span>
+                    <b class="legend-symbol excellent">♛</b>
+                    Excellent
+                </span>
+
+                <span>
+                    <b class="legend-symbol good">✓</b>
+                    Good
+                </span>
+
+                <span>
+                    <b class="legend-symbol inaccuracy">?!</b>
+                    Inaccuracy
+                </span>
+
+                <span>
+                    <b class="legend-symbol blunder">??</b>
+                    Blunder
+                </span>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =================================================
+             CHESS BOARD
+        ================================================== -->
+
+        <section class="board-section">
+
+
+            <div class="board-wrapper">
+
+                <div
+                    id="chessboard"
+                    class="chessboard"
+                ></div>
+
+            </div>
+
+
+            <!-- BOARD CONTROLS -->
+
+            <div class="board-controls">
+
+                <button
+                    class="control-button"
+                    id="firstMove"
+                    type="button"
+                >
+                    ⏮
+                </button>
+
+
+                <button
+                    class="control-button"
+                    id="previousMove"
+                    type="button"
+                >
+                    ◀
+                </button>
+
+
+                <button
+                    type="button"
+                    class="move-position"
+                    id="currentPosition"
+                >
+                    Start
+                </button>
+
+
+                <button
+                    class="control-button"
+                    id="nextMove"
+                    type="button"
+                >
+                    ▶
+                </button>
+
+
+                <button
+                    class="control-button"
+                    id="lastMove"
+                    type="button"
+                >
+                    ⏭
+                </button>
+
+
+                <button
+                    class="control-button flip-button"
+                    id="flipBoard"
+                    type="button"
+                >
+                    ⟳
+                </button>
+
+            </div>
+
+
+            <!-- INTERACTION HINT -->
+
+            <div class="interaction-hint">
+                Drag pieces to explore legal moves. Selecting a move restores its reviewed position.
+            </div>
+
+
+        </section>
+
+
+        <!-- =================================================
+             RIGHT PANEL
+        ================================================== -->
+
+        <aside class="right-panel panel">
+
+
+            <div class="panel-header">
+
+                <div class="panel-title">
+                    Move Review
+                </div>
+
+                <div
+                    class="panel-subtitle"
+                    id="reviewMove"
+                >
+                    Select a move
+                </div>
+
+            </div>
+
+
+            <!-- CLASSIFICATION -->
+
+            <div
+                class="classification-card"
+                id="classificationCard"
+            >
+
+                <div
+                    class="classification-symbol"
+                    id="classificationSymbol"
+                >
+                    —
+                </div>
+
+                <div>
+
+                    <div
+                        class="classification-name"
+                        id="classificationName"
+                    >
+                        No move selected
+                    </div>
+
+                    <div
+                        class="classification-description"
+                        id="classificationDescription"
+                    >
+                        Select a move from the game.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- REVIEW STATS -->
+
+            <div class="review-grid">
+
+
+                <div class="review-stat">
+
+                    <div class="review-label">
+                        Evaluation
+                    </div>
+
+                    <div
+                        class="evaluation"
+                        id="evaluation"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+
+                <div class="review-stat">
+
+                    <div class="review-label">
+                        Played Move
+                    </div>
+
+                    <div
+                        class="move-display"
+                        id="playedMove"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+
+                <div class="review-stat">
+
+                    <div class="review-label">
+                        Stockfish Best Move
+                    </div>
+
+                    <div
+                        class="best-move"
+                        id="bestMove"
+                    >
+                        —
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <!-- EXPLANATION -->
+
+            <div class="explanation-box">
+
+                <div class="explanation-header">
+
+                    <span>
+                        ChessMate Explanation
+                    </span>
+
+                    <span class="ai-dot">
+                        AI
+                    </span>
+
+                </div>
+
+
+                <div
+                    class="explanation"
+                    id="explanation"
+                >
+                    Select a move to see its explanation.
+                </div>
+
+            </div>
+
+
+        </aside>
+
+    </main>
+
+
+    <!-- =====================================================
+         PROGRESS OVERLAY
+    ====================================================== -->
+
+    <div
+        class="progress-overlay hidden"
+        id="progressOverlay"
+    >
+
+        <div class="progress-card">
+
+            <div class="progress-logo">
+                ♞
+            </div>
+
+            <div class="progress-title">
+                Analyzing your game
+            </div>
+
+            <div
+                class="progress-message"
+                id="progressMessage"
+            >
+                Starting analysis...
+            </div>
+
+            <div class="progress-bar">
+
+                <div
+                    class="progress-bar-fill"
+                    id="progressBarFill"
+                ></div>
+
+            </div>
+
+            <div
+                class="progress-percent"
+                id="progressPercent"
+            >
+                0%
+            </div>
+
+
+            <div class="progress-stages">
+
+                <div
+                    class="progress-stage"
+                    data-stage="pgn"
+                >
+                    <span class="stage-icon">○</span>
+                    <span>Read PGN</span>
+                </div>
+
+                <div
+                    class="progress-stage"
+                    data-stage="stockfish"
+                >
+                    <span class="stage-icon">○</span>
+                    <span>Stockfish analysis</span>
+                </div>
+
+                <div
+                    class="progress-stage"
+                    data-stage="verification"
+                >
+                    <span class="stage-icon">○</span>
+                    <span>Critical move verification</span>
+                </div>
+
+                <div
+                    class="progress-stage"
+                    data-stage="classification"
+                >
+                    <span class="stage-icon">○</span>
+                    <span>Move classification</span>
+                </div>
+
+                <div
+                    class="progress-stage"
+                    data-stage="key_moments"
+                >
+                    <span class="stage-icon">○</span>
+                    <span>Detecting key moments</span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         REVIEW CHOICE OVERLAY
+    ====================================================== -->
+
+    <div
+        class="choice-overlay hidden"
+        id="choiceOverlay"
+    >
+
+        <div class="choice-card">
+
+            <div class="choice-icon">
+                ♞
+            </div>
+
+            <div class="choice-title">
+                Stockfish analysis complete
+            </div>
+
+            <div class="choice-subtitle">
+                What would you like ChessMate to review?
+            </div>
+
+
+            <div class="choice-options">
+
+
+                <button
+                    class="choice-option"
+                    id="movesChoice"
+                    type="button"
+                >
+
+                    <div class="choice-option-icon">
+                        ♟
+                    </div>
+
+                    <div class="choice-option-title">
+                        Each Move
+                    </div>
+
+                    <div class="choice-option-description">
+                        Get a concise explanation for every move.
+                    </div>
+
+                </button>
+
+
+                <button
+                    class="choice-option"
+                    id="keyMomentsChoice"
+                    type="button"
+                >
+
+                    <div class="choice-option-icon">
+                        ⚡
+                    </div>
+
+                    <div class="choice-option-title">
+                        Key Moments
+                    </div>
+
+                    <div class="choice-option-description">
+                        Focus on the most important moments of the game.
+                    </div>
+
+                </button>
+
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         SCRIPTS
+    ====================================================== -->
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chessboard-js/1.0.0/chessboard-1.0.0.min.js"></script>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+    <script src="app.js"></script>
+
+
+    <!-- =====================================================
+         TAB LOGIC
+    ====================================================== -->
+
+    <script>
+        document.addEventListener("DOMContentLoaded", () => {
+
+            const tabs =
+                document.querySelectorAll(".analysis-tab");
+
+            const contents =
+                document.querySelectorAll(".analysis-tab-content");
+
+
+            tabs.forEach(tab => {
+
+                tab.addEventListener("click", () => {
+
+                    const target =
+                        tab.dataset.tab;
+
+
+                    tabs.forEach(item => {
+                        item.classList.remove("active");
+                    });
+
+
+                    contents.forEach(content => {
+                        content.classList.remove("active");
+                    });
+
+
+                    tab.classList.add("active");
+
+
+                    if (target === "moves") {
+
+                        document
+                            .getElementById("movesTab")
+                            .classList.add("active");
+
+                    }
+
+
+                    if (target === "key-moments") {
+
+                        document
+                            .getElementById("keyMomentsTab")
+                            .classList.add("active");
+
+                    }
+
+                });
+
+            });
+
+        });
+    </script>
+
+</div>
+
+</body>
+</html>
