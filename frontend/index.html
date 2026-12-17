@@ -293,20 +293,33 @@
         </div>
 
 
-        <label class="upload-button">
+        <div class="header-actions">
 
-            <span>🔎</span>
-
-            Analyze PGN
-
-            <input
-                type="file"
-                id="pgnInput"
-                accept=".pgn"
-                hidden
+            <button
+                type="button"
+                class="upload-button"
+                id="pastePgnButton"
             >
+                <span>📋</span>
+                Paste PGN
+            </button>
 
-        </label>
+            <label class="upload-button">
+
+                <span>🔎</span>
+
+                Analyze PGN
+
+                <input
+                    type="file"
+                    id="pgnInput"
+                    accept=".pgn"
+                    hidden
+                >
+
+            </label>
+
+        </div>
 
     </header>
 
@@ -853,6 +866,62 @@
                     <span class="stage-icon">○</span>
                     <span>Detecting key moments</span>
                 </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- =====================================================
+         PASTE PGN OVERLAY
+    ====================================================== -->
+
+    <div
+        class="paste-overlay hidden"
+        id="pasteOverlay"
+    >
+
+        <div class="paste-card">
+
+            <div class="choice-title">
+                Paste PGN
+            </div>
+
+            <div class="choice-subtitle">
+                Paste the full PGN text of your game below.
+            </div>
+
+            <textarea
+                id="pgnPasteText"
+                class="paste-textarea"
+                spellcheck="false"
+                placeholder="[Event &quot;...&quot;]&#10;&#10;1. e4 e5 2. Nf3 Nc6 ..."
+            ></textarea>
+
+            <div
+                class="paste-error"
+                id="pgnPasteError"
+            ></div>
+
+            <div class="paste-actions">
+
+                <button
+                    type="button"
+                    class="paste-btn"
+                    id="pasteCancel"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="button"
+                    class="paste-btn primary"
+                    id="pasteAnalyze"
+                >
+                    Analyze
+                </button>
 
             </div>
 

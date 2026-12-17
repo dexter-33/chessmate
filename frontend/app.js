@@ -259,6 +259,12 @@ function initializeBoard() {
                     clearBoardMarker();
 
 
+                    drawMoveArrow(
+                        source,
+                        target
+                    );
+
+
                     const position =
                         $("currentPosition");
 
@@ -303,6 +309,8 @@ function initializeBoard() {
 
                 board.resize();
             }
+
+            renderMoveArrow();
         }
     );
 }
@@ -444,6 +452,222 @@ function clearBoardMarker() {
             element =>
                 element.remove()
         );
+
+    clearMoveArrow();
+}
+
+
+/* =========================================================
+   MOVE ARROW (from-square -> to-square, like chess.com)
+========================================================= */
+
+let lastArrow = null;
+
+const ARROW_COLOR = "rgba(255, 170, 0, 0.85)";
+
+
+function clearMoveArrow() {
+
+    lastArrow = null;
+
+    const existing =
+        document.getElementById(
+            "moveArrowLayer"
+        );
+
+    if (existing) {
+
+        existing.remove();
+    }
+}
+
+
+function drawMoveArrow(from, to) {
+
+    lastArrow = { from, to };
+
+    renderMoveArrow();
+}
+
+
+function renderMoveArrow() {
+
+    const existing =
+        document.getElementById(
+            "moveArrowLayer"
+        );
+
+    if (existing) {
+
+        existing.remove();
+    }
+
+    if (!lastArrow) {
+
+        return;
+    }
+
+    const wrapper =
+        document.querySelector(
+            ".board-wrapper"
+        );
+
+    const fromEl =
+        findSquareElement(
+            lastArrow.from
+        );
+
+    const toEl =
+        findSquareElement(
+            lastArrow.to
+        );
+
+    if (!wrapper || !fromEl || !toEl) {
+
+        return;
+    }
+
+    const wrapRect =
+        wrapper.getBoundingClientRect();
+
+    const center = el => {
+
+        const r =
+            el.getBoundingClientRect();
+
+        return {
+            x: r.left - wrapRect.left + r.width / 2,
+            y: r.top - wrapRect.top + r.height / 2,
+            size: r.width
+        };
+    };
+
+    const a = center(fromEl);
+    const b = center(toEl);
+
+    const sq = a.size;
+
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+
+    if (Math.abs(dx) + Math.abs(dy) < 1) {
+
+        return;
+    }
+
+    const shaft = sq * 0.16;
+    const headLen = sq * 0.42;
+    const headHalf = sq * 0.30;
+
+    /*
+        Knight moves (1x2 / 2x1 squares) get an L-shaped
+        arrow, everything else a straight one.
+    */
+
+    const fx = Math.round(Math.abs(dx) / sq);
+    const fy = Math.round(Math.abs(dy) / sq);
+
+    const isKnight =
+        (fx === 1 && fy === 2) ||
+        (fx === 2 && fy === 1);
+
+    const points = [{ x: a.x, y: a.y }];
+
+    if (isKnight) {
+
+        /* travel the long axis first, then the short one */
+
+        if (fy === 2) {
+
+            points.push({ x: a.x, y: b.y });
+
+        } else {
+
+            points.push({ x: b.x, y: a.y });
+        }
+    }
+
+    points.push({ x: b.x, y: b.y });
+
+    /* direction of the final segment, for the arrow head */
+
+    const last = points[points.length - 1];
+    const prev = points[points.length - 2];
+
+    const len =
+        Math.hypot(
+            last.x - prev.x,
+            last.y - prev.y
+        );
+
+    const ux = (last.x - prev.x) / len;
+    const uy = (last.y - prev.y) / len;
+
+    /* shaft stops where the head begins */
+
+    const tip = { x: last.x, y: last.y };
+
+    const shaftEnd = {
+        x: tip.x - ux * headLen,
+        y: tip.y - uy * headLen
+    };
+
+    const linePoints =
+        points.slice(0, -1)
+            .concat([shaftEnd])
+            .map(p => `${p.x},${p.y}`)
+            .join(" ");
+
+    const px = -uy;
+    const py = ux;
+
+    const headPoints = [
+        `${tip.x},${tip.y}`,
+        `${shaftEnd.x + px * headHalf},${shaftEnd.y + py * headHalf}`,
+        `${shaftEnd.x - px * headHalf},${shaftEnd.y - py * headHalf}`
+    ].join(" ");
+
+    const NS = "http://www.w3.org/2000/svg";
+
+    const svg =
+        document.createElementNS(NS, "svg");
+
+    svg.setAttribute("id", "moveArrowLayer");
+
+    svg.setAttribute(
+        "width",
+        wrapRect.width
+    );
+
+    svg.setAttribute(
+        "height",
+        wrapRect.height
+    );
+
+    svg.style.cssText =
+        "position:absolute;left:0;top:0;" +
+        "pointer-events:none;z-index:50;";
+
+    const polyline =
+        document.createElementNS(NS, "polyline");
+
+    polyline.setAttribute("points", linePoints);
+    polyline.setAttribute("fill", "none");
+    polyline.setAttribute("stroke", ARROW_COLOR);
+    polyline.setAttribute("stroke-width", shaft);
+    polyline.setAttribute("stroke-linejoin", "round");
+    polyline.setAttribute("stroke-linecap", "butt");
+
+    const head =
+        document.createElementNS(NS, "polygon");
+
+    head.setAttribute("points", headPoints);
+    head.setAttribute("fill", ARROW_COLOR);
+
+    svg.appendChild(polyline);
+    svg.appendChild(head);
+
+    wrapper.appendChild(svg);
 }
 
 
@@ -482,6 +706,12 @@ function showBoardClassification(move) {
 
         return;
     }
+
+
+    drawMoveArrow(
+        uci.slice(0, 2),
+        uci.slice(2, 4)
+    );
 
 
     /*
@@ -1382,6 +1612,19 @@ function renderGameMetadata(
    UPLOAD / ANALYSIS
 ========================================================= */
 
+/*
+    Share of the overall progress bar given to each
+    backend stage: [start%, end%].
+*/
+
+const STAGE_RANGES = {
+    pgn:            [5, 8],
+    stockfish:      [8, 60],
+    verification:   [60, 90],
+    classification: [90, 95],
+    key_moments:    [95, 100]
+};
+
 async function uploadPGN(file) {
 
     if (!file) {
@@ -1455,6 +1698,9 @@ async function pollAnalysisProgress(
     let finished =
         false;
 
+    let highestPercent =
+        5;
+
 
     while (!finished) {
 
@@ -1464,12 +1710,50 @@ async function pollAnalysisProgress(
             );
 
 
-        const percent =
+        /*
+            The backend reports percent PER STAGE (each stage
+            goes 0 -> 100 on its own). Map each stage onto its
+            own slice of one overall bar, and never let the
+            bar move backwards.
+        */
+
+        const stagePercent =
             Number(
                 data.percent ??
                 data.progress ??
                 0
             );
+
+        const stageKey =
+            data.stage ||
+            data.current_stage ||
+            "stockfish";
+
+        const range =
+            STAGE_RANGES[stageKey];
+
+        let percent =
+            range
+                ? range[0] +
+                  (range[1] - range[0]) *
+                  (Math.max(0, Math.min(100, stagePercent)) / 100)
+                : stagePercent;
+
+        if (
+            data.status === "complete" ||
+            data.status === "completed"
+        ) {
+            percent = 100;
+        }
+
+        highestPercent =
+            Math.max(
+                highestPercent,
+                percent
+            );
+
+        percent =
+            highestPercent;
 
 
         const stage =
@@ -1553,6 +1837,18 @@ function hideProgress() {
         .classList.add(
             "hidden"
         );
+
+    const barEl =
+        document.querySelector(
+            ".progress-bar"
+        );
+
+    if (barEl) {
+
+        barEl.classList.remove(
+            "indeterminate"
+        );
+    }
 }
 
 
@@ -1561,6 +1857,19 @@ function setProgress(
     percent,
     message
 ) {
+
+    const barEl =
+        document.querySelector(
+            ".progress-bar"
+        );
+
+    if (barEl) {
+
+        barEl.classList.remove(
+            "indeterminate"
+        );
+    }
+
 
     const value =
         Math.max(
@@ -1706,14 +2015,20 @@ async function requestReview(
     );
 
 
-    $("progressBarFill")
-        .style.width =
-        "100%";
+    /*
+        The review request is one long blocking call and the
+        backend reports no progress for it, so show an honest
+        animated "working" bar instead of a fake 100%.
+    */
+
+    document
+        .querySelector(".progress-bar")
+        .classList.add("indeterminate");
 
 
     $("progressPercent")
         .textContent =
-        "100%";
+        "Working...";
 
 
     try {
@@ -2090,6 +2405,91 @@ document.addEventListener(
 
 
         /* ---------------------------------------------
+           Paste PGN
+        --------------------------------------------- */
+
+        const pasteOverlay = $("pasteOverlay");
+        const pasteText = $("pgnPasteText");
+        const pasteError = $("pgnPasteError");
+
+        const closePaste = () => {
+
+            if (pasteOverlay) {
+
+                pasteOverlay.classList.add("hidden");
+            }
+        };
+
+        const pasteButton = $("pastePgnButton");
+
+        if (pasteButton && pasteOverlay) {
+
+            pasteButton.addEventListener(
+                "click",
+                () => {
+
+                    pasteError.textContent = "";
+
+                    pasteOverlay.classList.remove("hidden");
+
+                    pasteText.focus();
+                }
+            );
+
+            $("pasteCancel").addEventListener(
+                "click",
+                closePaste
+            );
+
+            pasteOverlay.addEventListener(
+                "click",
+                event => {
+
+                    if (event.target === pasteOverlay) {
+
+                        closePaste();
+                    }
+                }
+            );
+
+            $("pasteAnalyze").addEventListener(
+                "click",
+                () => {
+
+                    const text =
+                        pasteText.value.trim();
+
+                    if (!text) {
+
+                        pasteError.textContent =
+                            "Paste a PGN first.";
+
+                        return;
+                    }
+
+                    closePaste();
+
+                    /*
+                        The backend expects a .pgn file upload,
+                        so wrap the pasted text in one.
+                    */
+
+                    const file =
+                        new File(
+                            [text],
+                            "pasted.pgn",
+                            { type: "application/x-chess-pgn" }
+                        );
+
+                    pasteText.value = "";
+
+                    uploadPGN(file);
+                }
+            );
+        }
+
+
+        /* ---------------------------------------------
            Navigation
         --------------------------------------------- */
 
@@ -2186,6 +2586,8 @@ document.addEventListener(
                     if (board) {
 
                         board.flip();
+
+                        renderMoveArrow();
                     }
                 }
             );
